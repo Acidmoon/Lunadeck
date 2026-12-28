@@ -1,0 +1,7 @@
+{
+  "appId":"org.lunadeck.mobile",
+  "appName":"Lunadeck",
+  "webDir":"dist/web",
+  "android":{"allowMixedContent":false,"webContentsDebuggingEnabled":false},
+  "server":{"androidScheme":"https","hostname":"localhost"}
+}
