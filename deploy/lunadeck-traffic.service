@@ -1,0 +1,27 @@
+[Unit]
+Description=Local daily website totals
+
+[Service]
+User=www
+Group=lunadeck
+ExecStart=/usr/bin/python3 -I /opt/lunadeck/origin-traffic.py /etc/lunadeck/logs.json /var/lib/lunadeck-traffic/traffic.json
+Restart=on-failure
+RestartSec=30
+UMask=0027
+StateDirectory=lunadeck-traffic
+StateDirectoryMode=0750
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=128M
+CPUQuota=15%
+Nice=10
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

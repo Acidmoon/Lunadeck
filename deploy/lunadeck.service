@@ -1,0 +1,35 @@
+[Unit]
+Description=Lunadeck
+After=network.target
+
+[Service]
+User=lunadeck
+Group=lunadeck
+WorkingDirectory=/opt/lunadeck/current
+EnvironmentFile=/etc/lunadeck/server.env
+ExecStart=/usr/local/bin/node /opt/lunadeck/current/server.mjs
+Restart=on-failure
+RestartSec=5
+UMask=0077
+StateDirectory=lunadeck
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+MemoryMax=640M
+TasksMax=80
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

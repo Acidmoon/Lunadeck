@@ -1,0 +1,15 @@
+[Unit]
+Description=Lunadeck device reporter
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/.local/lib/lunadeck/collector.py %h/.config/lunadeck/node.json
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=true
+UMask=0077
+MemoryMax=96M
+Nice=10
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

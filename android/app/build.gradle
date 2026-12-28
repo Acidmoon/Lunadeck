@@ -10,6 +10,13 @@ android {
     namespace = 'org.lunadeck.mobile'
     compileSdk = rootProject.ext.compileSdkVersion
     buildFeatures { buildConfig = true }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
     defaultConfig {
         applicationId "org.lunadeck.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
