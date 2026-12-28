@@ -1,7 +1,7 @@
 import { createHash,randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn, execFileSync } from 'node:child_process'
@@ -14,7 +14,7 @@ test('web and paired client against a real server', {timeout:30000}, async t=>{
   const origin='http://127.0.0.1:'+port
   const secret=randomBytes(32).toString('base64url')
   const node={id:'one',name:'test',system:'linux',keyHash:createHash('sha256').update(secret).digest('hex')}
-  const env={...process.env,PORT:String(port),DATA_DIR:dir,PUBLIC_ORIGIN:origin,NODES:JSON.stringify([node])}
+  const env={...process.env,PORT:String(port),DATA_DIR:dir,PUBLIC_ORIGIN:origin,NODES:JSON.stringify([node]),CF_SITES:'[]',CF_ANALYTICS_TOKEN:''}
   execFileSync(process.execPath,['dist/admin.mjs','init',join(dir,'owner')],{env})
   const server=spawn(process.execPath,['dist/server.mjs'],{env,stdio:['ignore','pipe','inherit']})
   t.after(async()=>{
@@ -41,6 +41,7 @@ test('web and paired client against a real server', {timeout:30000}, async t=>{
   }
   await request('me',401)
   await request('tasks',401)
+  await request('traffic?days=7&site=0',401)
   const collector={'X-Lunadeck':'collector','X-Node-Key':secret}
   const data={memory:60,cpu:10,disk:25,uptime:120}
   await request('collect',401,data,true,{'X-Lunadeck':'collector'})
@@ -66,6 +67,16 @@ test('web and paired client against a real server', {timeout:30000}, async t=>{
   token=(await request('pair/redeem',200,{claim:key},true)).token
   await request('pair/redeem',410,{claim:key},true)
   const mobile=(await request('me',200,undefined,true)).session
+  const at=Date.now(),date=n=>new Date(at-n*86400000).toISOString().slice(0,10)
+  const days=[{day:date(8),requests:10,bytes:20},{day:date(1),requests:3,bytes:7}]
+  const sample={at,since:date(29),sites:[{name:'Demo',days}]}
+  writeFileSync(join(dir,'cloudflare.json'),JSON.stringify(sample))
+  writeFileSync(join(dir,'traffic.json'),JSON.stringify(sample))
+  const week=await request('traffic?days=7&site=0',200,undefined,true)
+  assert.deepEqual(week.choices.map(c=>c.source),['Cloudflare','源站'])
+  assert.deepEqual(week.days.map(d=>d.requests),[0,0,0,0,0,3,0])
+  assert.equal((await request('traffic?days=30&site=0')).days.length,30)
+  assert.deepEqual((await request('traffic?days=7&site=1')).days,[days[1]])
   await request('sessions',403,undefined,true)
   await request('tasks',200,{action:'add',title:'sync'},true)
   assert.equal((await request('tasks'))[0].title,'sync')

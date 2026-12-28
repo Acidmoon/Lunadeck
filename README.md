@@ -6,7 +6,7 @@
 | --- | --- |
 | 设备监控 | 显示主机和远端设备的处理器、内存、磁盘、开机时长。双系统可以合并到一张卡片 |
 | 网站入口 | 管理 HTTPS 书签。网页在新标签页打开，安卓端使用独立进程中的多标签浏览器 |
-| 网站访问 | 在 7 天和 30 天间切换，按网站查看请求次数、传输流量和每天的明细 |
+| 网站访问 | 按网站查看近 7 天或 30 天的请求次数和传输流量，可切换 Cloudflare 与源站统计 |
 | 我的待办 | 添加、完成、重新打开或删除，手机和网页共享数据 |
 
 服务端用 DeepSeek Harness 发布的 [Cordis](https://www.npmjs.com/package/@deepseek-ai/cordis) 管理内置插件。网页版可独立启停和重载四个组件，停用时保留数据。Vue 负责共享界面，[Capacitor](https://capacitorjs.com/) 把本地界面连接到 Android 原生功能。浏览器复用 [Mozilla Android Components](https://firefox-source-docs.mozilla.org/mobile/android/android-components/) 的浏览会话和标签页列表，网页由系统 WebView 渲染。

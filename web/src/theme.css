@@ -160,7 +160,10 @@ nav button:last-child svg{width:23px;height:23px}
 .tick{top:calc(100% + 9px);transform:translateX(-50%)}
 .dot{position:absolute;border-radius:50%;width:9px;height:9px;background:currentColor;border:2px solid white;transform:translate(-50%,-50%)}
 .tooltip{position:absolute;top:0;transform:translate(-50%,-50%);background:#192d50;box-shadow:0 2px 12px #263e6426;color:white;border-radius:9px;padding:7px 11px;font-size:12px;white-space:nowrap;pointer-events:none}
-.graph footer{margin-top:3px}
+.graph footer{margin-top:3px;gap:5px;flex-wrap:wrap}
+.graph footer .line{gap:8px}
+.graph footer .segmented button{min-width:0;font-size:12px;padding:4px 10px}
+.graph footer .delayed{color:#95540d}
 dialog{padding:0;max-height:85dvh;width:min(92vw,445px);max-width:96vw;border:0;border-radius:19px;box-shadow:0 30px 70px #0713283d;color:inherit}
 dialog::backdrop{background:#0a1a3a73;backdrop-filter:blur(3px)}
 dialog section{padding:21px 24px 26px}
@@ -252,6 +255,8 @@ dialog .row{border-bottom:1px solid #e9eff7;min-height:57px;padding:10px 0}
   .grid span,.tick{font-size:10px}
   .grid span{right:calc(100% + 5px)}
   .graph footer small{font-size:11px}
+  .graph footer .segmented button{padding:4px 7px}
+  .graph footer .line{gap:5px}
   .task-list{margin-top:6px}
   .entry-inner{width:90%;align-items:center;justify-content:space-between;gap:30px;padding:calc(25px + env(safe-area-inset-top)) 0 calc(19px + env(safe-area-inset-bottom))}
   .entry-inner>.brand{align-self:flex-start;font-size:21px}

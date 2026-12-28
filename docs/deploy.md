@@ -42,7 +42,19 @@ Linux 使用 `python3 tools/collector.py <配置文件> --once` 验证上报，�
 
 ## 网站趋势
 
-可同时使用源站和边缘两种来源，图上会分别标注。日期按 UTC 汇总，当前日期仍会变化。
+可同时使用 Cloudflare 和源站统计。默认展示 Cloudflare 数据，在图表下方切换来源。两边使用相同且唯一的站点显示名，切换时就能保留当前网站。Cloudflare 统计经过边缘网络的访客请求，源站统计到达服务器的请求，包括只回源一次的缓存填充。不要把两组数据相加。
+
+日期按协调世界时（UTC）汇总。日期范围包含采集当天，当天的数值仍会变化。更新时间按设备本地时区显示，超过 15 分钟会标为「待同步」。
 
 - **源站**使用 `tools/origin-traffic.py <映射文件> <汇总文件>`，读取 Nginx combined 格式，默认每 5 分钟刷新。映射是站点显示名到日志路径数组的 JSON 对象，可以包含未压缩的轮转文件。[示例服务](../deploy/lunadeck-traffic.service) 用日志所有者运行并隔离网络。让 `DATA_DIR/traffic.json` 指向生成的汇总文件。响应字节数只计算回源请求，包含接口和静态资源。
 - **Cloudflare**使用 `CF_ANALYTICS_TOKEN` 和 `CF_SITES`。为相应区域单独配置只读统计令牌。每个站点对象包含 `name`、`zone` 和 `host`，其中 `zone` 是区域标识，`host` 是要筛选的完整主机名。服务通过 [GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/) 查询并缓存 5 分钟。可查日期范围和采样取决于套餐及数据集。不要把部署工具的 DNS 写权限令牌交给服务。
+
+### 独立采集 Cloudflare 数据
+
+也可让独立采集器持有凭据，只向面板提供每日汇总。此时留空 `CF_SITES` 和 `CF_ANALYTICS_TOKEN`，将 `DATA_DIR/cloudflare.json` 指向面板可读的汇总文件。下面的示例只含一个站点。
+
+```json
+{"at":1767312000000,"since":"2026-01-01","sites":[{"name":"Demo","days":[{"day":"2026-01-02","requests":12,"bytes":800}]}]}
+```
+
+`at` 为采集时刻的 Unix 毫秒时间戳，`since` 为查询起始日。采集器应按主机名过滤 `httpRequestsAdaptiveGroups`，只统计 `requestSource` 为 `eyeball` 的请求，按日期汇总 `count` 和 `sum.edgeResponseBytes`。面板在已查询区间内将没有记录的日期补为零。请在所有站点查询成功后原子替换文件。如果接口拒绝访问或返回错误，保留上一份完整汇总及时间戳。不要在汇总中写入域名、区域标识、请求日志或凭据。

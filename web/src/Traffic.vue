@@ -11,14 +11,23 @@ const report=ref<Traffic>({choices:[],days:[]})
 const loading=ref(false),error=ref('')
 const rows=computed(()=>report.value.days)
 const selected=computed(()=>report.value.choices[site.value])
+const sources=computed(()=>[...new Set(report.value.choices.map(c=>c.source))])
+const websites=computed(()=>report.value.choices.map((c,i)=>({...c,i})).filter(c=>c.source===selected.value?.source))
+const stale=computed(()=>report.value.timestamp && Date.now()-report.value.timestamp>900000)
+function switchSource(source:string){
+  const choices=report.value.choices
+  const same=choices.findIndex(c=>c.source===source&&c.name===selected.value?.name)
+  site.value=same<0?choices.findIndex(c=>c.source===source):same
+}
 const point=computed(()=>hover.value===undefined?undefined:rows.value[hover.value])
 const total=computed(()=>rows.value.reduce((sum,item)=>({requests:sum.requests+item.requests,bytes:sum.bytes+item.bytes}),{requests:0,bytes:0}))
 let sequence=0
-watch([site,span,()=>props.tick],async()=>{
+watch([site,span,()=>props.tick],async(current,previous)=>{
   const run=++sequence
   loading.value=true
   error.value=''
   hover.value=undefined
+  if(current[0]!==previous[0]||current[1]!==previous[1])report.value={choices:report.value.choices,days:[]}
   try{
     const result=await request<Traffic>(`traffic?days=${span.value}&site=${site.value}`)
     if(sequence===run)report.value=result
@@ -59,7 +68,7 @@ function inspect(event:PointerEvent){
         <h2>网站访问</h2>
         <div v-if="report.choices.length" class="choose">
           <select aria-label="网站" v-model.number="site">
-            <option v-for="(c,i) in report.choices" :key="i" :value="i">{{c.name}}</option>
+            <option v-for="c in websites" :key="c.i" :value="c.i">{{c.name}}</option>
           </select>
           <ChevronDown/>
         </div>
@@ -95,7 +104,16 @@ function inspect(event:PointerEvent){
           {{point.day}}<br>{{point.requests.toLocaleString('zh-CN')}} 次 · {{bytes(point.bytes)}}
         </div>
       </div>
-      <footer class="spread"><small>{{selected?.source}}统计 · UTC</small><small v-if="report.timestamp">{{datetime(report.timestamp)}} 更新</small></footer>
     </template>
+    <footer v-if="selected" class="spread">
+      <div class="line">
+        <div v-if="sources.length>1" class="segmented" role="group" aria-label="统计来源">
+          <button v-for="s in sources" :key="s" :aria-pressed="selected.source===s" @click="switchSource(s)">{{s}}</button>
+        </div>
+        <small v-else>{{selected.source}}统计</small>
+        <small title="每日访问量按协调世界时汇总">UTC</small>
+      </div>
+      <small v-if="report.timestamp" :class="{delayed:stale}">{{datetime(report.timestamp)}} {{stale?'待同步':'更新'}}</small>
+    </footer>
   </section>
 </template>
