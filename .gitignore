@@ -25,3 +25,11 @@ coverage/
 *.local.*
 android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor*.json
+
+*.sqlite*
+*.pass
+*.crt
+*.priv
+owner.txt
+private/
+__pycache__/

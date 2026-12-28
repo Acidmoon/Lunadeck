@@ -9,7 +9,7 @@ import { digest } from '../storage'
 const unit=z.number().min(0).max(100)
 const stats=z.object({cpu:unit.nullable(),memory:unit,disk:unit.nullable(),uptime:z.number().nonnegative()})
 const nodes=z.array(z.object({
-  id:label(40), name:label(40), system:label(24), keyHash:z.string().regex(/^[a-f0-9]{64}$/)
+  id:label(40), name:label(40), system:label(24), kind:z.enum(['server','cloud','laptop','desktop']).default('server'), keyHash:z.string().regex(/^[a-f0-9]{64}$/)
 })).max(40)
 type Reading = z.infer<typeof stats> & {at:number; system:string}
 function times(){
@@ -51,18 +51,18 @@ export function apply(ctx:Context) {
     return {ok:true}
   })
   route(ctx,'GET','devices','user',()=>{
-    const host={name:process.env.NODE_LABEL||'面板主机',system:process.platform,cpu,memory:Math.round((1-freemem()/totalmem())*100),disk:disk(),uptime:Math.floor(uptime()),at:Date.now(),status:'online'}
-    const groups=new Map<string,Reading[]>()
+    const host={kind:'server',name:process.env.NODE_LABEL||'面板主机',system:process.platform,cpu,memory:Math.round((1-freemem()/totalmem())*100),disk:disk(),uptime:Math.floor(uptime()),at:Date.now(),status:'online'}
+    const groups=new Map<string,{kind:string;readings:Reading[]}>()
     for (const d of devices){
-      if(!groups.has(d.name))groups.set(d.name,[])
+      if(!groups.has(d.name))groups.set(d.name,{kind:d.kind,readings:[]})
       const row=db.prepare('SELECT payload FROM readings WHERE id=?').get(d.id)
-      if(row)groups.get(d.name)!.push({...JSON.parse(String(row.payload)),system:d.system})
+      if(row)groups.get(d.name)!.readings.push({...JSON.parse(String(row.payload)),system:d.system})
     }
-    const remote=Array.from(groups,([name,readings])=>{
+    const remote=Array.from(groups,([name,{kind,readings}])=>{
       const ordered=readings.sort((a,b)=>b.at-a.at)
       const fresh=ordered.filter(r=>Date.now()-r.at<=90000)
-      if(fresh.length===1) return {...fresh[0],name,status:'online'}
-      return {name,system:ordered[0]?.system||'',at:ordered[0]?.at||null,status:fresh.length?'switching':'stale'}
+      if(fresh.length===1) return {...fresh[0],name,kind,status:'online'}
+      return {name,kind,system:ordered[0]?.system||'',at:ordered[0]?.at||null,status:fresh.length?'switching':'stale'}
     })
     return [host,...remote]
   })

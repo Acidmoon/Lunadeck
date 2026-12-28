@@ -1,3 +1,4 @@
+import { createHash,randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -11,7 +12,9 @@ test('web and paired client against a real server', {timeout:30000}, async t=>{
   const dir=mkdtempSync(join(tmpdir(),'lunadeck-'))
   const port=20000+Math.floor(Math.random()*20000)
   const origin='http://127.0.0.1:'+port
-  const env={...process.env,PORT:String(port),DATA_DIR:dir,PUBLIC_ORIGIN:origin,NODES:'[]'}
+  const secret=randomBytes(32).toString('base64url')
+  const node={id:'one',name:'test',system:'linux',keyHash:createHash('sha256').update(secret).digest('hex')}
+  const env={...process.env,PORT:String(port),DATA_DIR:dir,PUBLIC_ORIGIN:origin,NODES:JSON.stringify([node])}
   execFileSync(process.execPath,['dist/admin.mjs','init',join(dir,'owner')],{env})
   const server=spawn(process.execPath,['dist/server.mjs'],{env,stdio:['ignore','pipe','inherit']})
   t.after(async()=>{
@@ -38,10 +41,17 @@ test('web and paired client against a real server', {timeout:30000}, async t=>{
   }
   await request('me',401)
   await request('tasks',401)
+  const collector={'X-Lunadeck':'collector','X-Node-Key':secret}
+  const data={memory:60,cpu:10,disk:25,uptime:120}
+  await request('collect',401,data,true,{'X-Lunadeck':'collector'})
+  await request('collect',400,{...data,cpu:120},true,collector)
+  await request('collect',200,data,true,collector)
+  await request('devices',403,undefined,true,collector)
   const password=readFileSync(join(dir,'owner'),'utf8').trim()
   await request('login',403,{password},false,{origin:'https://example.org'})
   await request('login',401,{password:'invalid'})
   await request('login',200,{password})
+  assert.equal((await request('devices'))[1].cpu,10)
   await request('links',400,{action:'add',name:'unsafe',url:'javascript:void(0)'})
   const invite=async()=> (await request('pair/create',200,{})).link.split('#')[1]
   const old=await invite()

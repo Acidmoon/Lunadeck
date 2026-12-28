@@ -14,6 +14,7 @@ process.umask(0o077)
 const origin=new URL(process.env.PUBLIC_ORIGIN||'http://localhost:8174')
 if((origin.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(origin.hostname))||origin.username||origin.password
    ||origin.pathname!=='/'||origin.search||origin.hash) throw Error('Expected a bare HTTPS origin')
+const activeState: Fiber['state']=2 // Cordis FiberState.ACTIVE is a compile-time enum.
 const root=new Context()
 const db=database()
 const optional:Record<string,Plugin>={links,tasks,devices,traffic}
@@ -32,7 +33,7 @@ async function change(name:string,enabled:boolean,reload=false){
     }
     if(enabled&&!fibers.has(name)){
       const next=await root.plugin(optional[name])
-      if(next.state!==2){
+      if(next.state!==activeState){
         await next.dispose()
         throw Error('Plugin unavailable')
       }
@@ -75,7 +76,7 @@ await root.plugin({
   }
 })
 const transport=await root.plugin(http)
-if (transport.state!==2) throw Error('Transport failed to initialize')
+if (transport.state!==activeState) throw Error('Transport failed to initialize')
 async function stop(){await root.fiber.dispose();db.close()}
 process.once('SIGTERM',stop)
 process.once('SIGINT',stop)

@@ -62,9 +62,11 @@ export async function apply(ctx:Context) {
       const client = req.headers['x-lunadeck']
       const native = client==='android'
       const source = req.headers.origin
-      if (native && (source||req.headers.cookie)) return fail(403,'无效的客户端')
+      const collector = client==='collector'
+      if ((api.access==='collector')!==collector) return fail(403,'无效的上报请求')
+      if ((native||collector) && (source||req.headers.cookie)) return fail(403,'无效的客户端')
       if (source && source!==origin) return fail(403,'拒绝跨站访问')
-      if (req.method==='POST' && !native && (source!==origin||client!=='web')) return fail(403,'请从面板访问')
+      if (req.method==='POST' && !native && !collector && (source!==origin||client!=='web')) return fail(403,'请从面板访问')
       if (req.headers.authorization && !native) return fail(403,'无效的凭据类型')
       const session = identify(req)
       if (api.access!=='public'&&api.access!=='collector') {
