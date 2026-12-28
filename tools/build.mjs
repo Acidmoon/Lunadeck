@@ -9,7 +9,7 @@ const define = { __VERSION__: JSON.stringify(version) }
 rmSync('dist', { force:true, recursive:true })
 await ui({root:'web', plugins:[vue()], define, build: { outDir:resolve('dist/web'), target:'es2022', emptyOutDir:true }})
 await bundle({
-  entryPoints:['server/main.ts','server/admin.ts'], platform:'node', format:'esm', outdir:'dist',
+  entryPoints:{server:'server/main.ts',admin:'server/admin.ts'}, platform:'node', format:'esm', outdir:'dist',
   bundle:true, target:'node24', outExtension:{'.js':'.mjs'}, define,
   banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url);"}
 })

@@ -1,0 +1,71 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawn, execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { DatabaseSync } from 'node:sqlite'
+
+test('web and paired client against a real server', {timeout:30000}, async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'lunadeck-'))
+  const port=20000+Math.floor(Math.random()*20000)
+  const origin='http://127.0.0.1:'+port
+  const env={...process.env,PORT:String(port),DATA_DIR:dir,PUBLIC_ORIGIN:origin,NODES:'[]'}
+  execFileSync(process.execPath,['dist/admin.mjs','init',join(dir,'owner')],{env})
+  const server=spawn(process.execPath,['dist/server.mjs'],{env,stdio:['ignore','pipe','inherit']})
+  t.after(async()=>{
+    if(server.exitCode===null){server.kill();await once(server,'exit')}
+    rmSync(dir,{recursive:true,force:true})
+  })
+  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('server stopped')})])
+  const db=new DatabaseSync(join(dir,'lunadeck.sqlite'))
+  t.after(()=>db.close())
+  let cookie='',token=''
+  const request=async (path,code=200,body,app=false,extra={})=>{
+    const response=await fetch(origin+'/api/'+path,{
+      headers:{'Content-Type':'application/json','X-Lunadeck':app?'android':'web',
+        ...(app?token?{Authorization:'Bearer '+token}:{}:{origin,cookie}),...extra},
+      method:body?'POST':'GET',body:JSON.stringify(body)
+    })
+    assert.equal(response.status,code,path)
+    if(path==='login'&&code===200){
+      const set=response.headers.get('set-cookie')
+      assert.match(set,/Secure; HttpOnly; SameSite=Strict/)
+      cookie=set.split(';')[0]
+    }
+    return response.json()
+  }
+  await request('me',401)
+  await request('tasks',401)
+  const password=readFileSync(join(dir,'owner'),'utf8').trim()
+  await request('login',403,{password},false,{origin:'https://example.org'})
+  await request('login',401,{password:'invalid'})
+  await request('login',200,{password})
+  await request('links',400,{action:'add',name:'unsafe',url:'javascript:void(0)'})
+  const invite=async()=> (await request('pair/create',200,{})).link.split('#')[1]
+  const old=await invite()
+  db.exec('UPDATE pairing SET expires=0')
+  await request('pair/claim',410,{invite:old,device:'test'},true)
+  const claim={invite:await invite(),device:'test'}
+  const {claim:key,code}=await request('pair/claim',200,claim,true)
+  await request('pair/claim',410,claim,true)
+  assert.equal((await request('pair/redeem',200,{claim:key},true)).waiting,true)
+  await request('pair/approve',410,{code:'000000'})
+  await request('pair/approve',200,{code})
+  token=(await request('pair/redeem',200,{claim:key},true)).token
+  await request('pair/redeem',410,{claim:key},true)
+  const mobile=(await request('me',200,undefined,true)).session
+  await request('sessions',403,undefined,true)
+  await request('tasks',200,{action:'add',title:'sync'},true)
+  assert.equal((await request('tasks'))[0].title,'sync')
+  for (const enabled of [false,true,true]) {
+    await request('modules',200,{name:'tasks',enabled,reload:true})
+    await request('tasks',enabled?200:404)
+    await request('devices')
+  }
+  await request('revoke',200,{id:mobile.id})
+  await request('me',401,undefined,true)
+  await request('logout',200,{})
+  await request('me',401)
+})
