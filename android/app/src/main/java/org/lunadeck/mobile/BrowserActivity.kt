@@ -239,11 +239,11 @@ class BrowserActivity : AppCompatActivity(), TabsTray.Delegate {
         back.isEnabled = web.canGoBack()
         forward.isEnabled = web.canGoForward()
         for (item in listOf(back, forward)) item.alpha = if (item.isEnabled) 1f else 0.32f
-        counter.text = "标签 ${{Tabs.all.size}"
+        counter.text = "标签 ${Tabs.all.size}"
     }
 
     private fun showTray() {
-        adapter.updateTabs(Tabs.all.map { it.state() }, Tabs.current?.id)
+        adapter.updateTabs(Tabs.all.map { it.state() }, null, Tabs.current?.id)
         val items = RecyclerView(this).also {
             it.layoutManager = LinearLayoutManager(this)
             it.adapter = adapter
@@ -266,7 +266,7 @@ class BrowserActivity : AppCompatActivity(), TabsTray.Delegate {
         if (Tabs.all.isEmpty()) { tray?.dismiss(); finish() }
         else {
             sync()
-            adapter.updateTabs(Tabs.all.map { it.state() }, Tabs.current?.id)
+            adapter.updateTabs(Tabs.all.map { it.state() }, null, Tabs.current?.id)
         }
     }
 
