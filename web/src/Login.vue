@@ -22,13 +22,13 @@ async function login(){
 function parse(raw:string){
   error.value=''
   try{
-    const link=new URL(raw.trim())
-    const base=link.searchParams.get('origin')||''
+    const parts=/^lunadeck:\/\/pair\?v=1&origin=([^&#]+)#([a-zA-Z0-9_-]{43})$/.exec(raw.trim())
+    if(!parts)throw Error()
+    const base=decodeURIComponent(parts[1])
     const origin=new URL(base)
-    if (link.protocol!=='lunadeck:'||link.host!=='pair'||link.searchParams.get('v')!=='1'||
-        !/^#[a-zA-Z0-9_-]{43}$/.test(link.hash)||origin.origin!==base||origin.protocol!=='https:') throw Error()
+    if(origin.protocol!=='https:'||origin.origin!==base||encodeURIComponent(base)!==parts[1])throw Error()
     server.value=base
-    invite=link.hash.slice(1)
+    invite=parts[2]
     text.value=''
     pasting.value=false
   }catch{ error.value='配对信息无效，请使用网页版生成的二维码' }
